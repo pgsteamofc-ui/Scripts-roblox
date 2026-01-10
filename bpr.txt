@@ -59,21 +59,35 @@ pcall(function() OpenBtn.Image = "https://i.scdn.co/image/ab67616d0000b273303df1
 Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1,0)
 Instance.new("UIStroke", OpenBtn).Color = Color3.fromRGB(0, 255, 255)
 
--- [ LÓGICA DE AUTENTICAÇÃO ]
+-- [ LÓGICA DE CONEXÃO REFORÇADA ]
 LoginBtn.MouseButton1Click:Connect(function()
-    local inputKey = KeyInput.Text:gsub("%s+", "") -- Remove espaços
+    local inputKey = KeyInput.Text:gsub("%s+", "") -- Remove espaços e quebras de linha
     if inputKey == "" then return end
     
     LoginBtn.Text = "CONECTANDO..."
+    -- Forçamos o uso de HTTPS e o sufixo .json
     local dbURL = "https://og-dudu013-default-rtdb.firebaseio.com/Keys/" .. inputKey .. ".json"
     
+    -- Usamos pcall para evitar que o script pare se o executor falhar
     local success, response = pcall(function()
-        return HttpService:GetAsync(dbURL)
+        return game:HttpGet(dbURL) -- Mudamos de HttpService:GetAsync para game:HttpGet (melhor para executores)
     end)
     
+    if not success or response == "null" or response == nil then
+        -- Segunda tentativa usando o método tradicional caso o HttpGet falhe
+        success, response = pcall(function()
+            return HttpService:GetAsync(dbURL)
+        end)
+    end
+
     if success and response and response ~= "null" then
-        local data = HttpService:JSONDecode(response)
-        if data and data.Usuario then
+        local data
+        -- Tentamos decodificar o JSON
+        local decodeSuccess, decodeError = pcall(function()
+            data = HttpService:JSONDecode(response)
+        end)
+        
+        if decodeSuccess and data and data.Usuario then
             Pegasus.UserData.Nome = data.Usuario
             Pegasus.UserData.Expira = data.Validade
             UserInfo.Text = "👤 " .. data.Usuario .. "\n📅 Expira: " .. data.Validade
@@ -81,8 +95,9 @@ LoginBtn.MouseButton1Click:Connect(function()
             LoginFrame.Visible = false
             Main.Visible = true
             Pegasus.Authenticated = true
+            print("Pegasus Logado: Bem-vindo " .. data.Usuario)
         else
-            LoginBtn.Text = "ERRO NOS DADOS"; wait(2); LoginBtn.Text = "VERIFICAR KEY"
+            LoginBtn.Text = "ERRO DE DADOS"; wait(2); LoginBtn.Text = "VERIFICAR KEY"
         end
     else
         LoginBtn.Text = "KEY INVÁLIDA!"; wait(2); LoginBtn.Text = "VERIFICAR KEY"
