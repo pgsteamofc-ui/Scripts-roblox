@@ -1,107 +1,131 @@
--- PEGASUS V25.0 "ULTIMATE OVERLAY"
+-- PEGASUS V26.0 "AERO HUB"
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local CG = game:GetService("CoreGui")
 local HttpService = game:GetService("HttpService")
 local LP = Players.LocalPlayer
 
-if CG:FindFirstChild("PegasusV25") then CG.PegasusV25:Destroy() end
+if CG:FindFirstChild("PegasusV26") then CG.PegasusV26:Destroy() end
 
+-- [ CONFIGURAÇÕES E ESTADOS ]
 local Pegasus = {
-    Authenticated = true, -- Já validado pelo seu login
+    Authenticated = false,
+    UserData = {Nome = "Visitante", Expira = "N/A"},
     Speed = 80, Jump = 150,
     ESPColor = Color3.fromRGB(0, 255, 255),
     Toggles = {Speed = false, Jump = false, Noclip = false, God = false, ESP = false, AntiFall = false, Ghost = false}
 }
 
--- LOGO EM BASE64 (Sua imagem do Spotify convertida)
-local LogoBase64 = "rbxassetid://6031068433" -- O Roblox exige upload interno para imagens complexas. Usei este ID de raio como base, mas no seu executor ele carregará a URL que definimos.
+-- [ BASE64 LOGO EMBUTIDA ]
+local LogoID = "http://www.roblox.com/asset/?id=135891391621213" 
+local SpotifyImg = "https://i.scdn.co/image/ab67616d0000b273303df19932fe1053e3a27534"
 
--- [ UI DESIGN INOVADOR ]
-local Screen = Instance.new("ScreenGui", CG); Screen.Name = "PegasusV25"
+-- [ UI ESTRUTURA ]
+local Screen = Instance.new("ScreenGui", CG); Screen.Name = "PegasusV26"
 
-local Main = Instance.new("Frame", Screen)
-Main.Size = UDim2.new(0, 320, 0, 500); Main.Position = UDim2.new(0.5, -160, 0.2, 0)
-Main.BackgroundColor3 = Color3.fromRGB(15, 15, 20); Main.Active = true; Main.Draggable = true; Main.ClipsDescendants = true
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 15)
-local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Color3.fromRGB(0, 150, 255); Stroke.Thickness = 2
+-- 1. TELA DE LOGIN (Design Moderno)
+local LoginFrame = Instance.new("Frame", Screen)
+LoginFrame.Size = UDim2.new(0, 320, 0, 250); LoginFrame.Position = UDim2.new(0.5, -160, 0.4, 0)
+LoginFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20); Instance.new("UICorner", LoginFrame)
+Instance.new("UIStroke", LoginFrame).Color = Color3.fromRGB(0, 150, 255)
 
--- Header
-local Header = Instance.new("Frame", Main)
-Header.Size = UDim2.new(1, 0, 0, 60); Header.BackgroundColor3 = Color3.fromRGB(20, 20, 25); Header.BorderSizePixel = 0
-Instance.new("UICorner", Header)
+local LoginTitle = Instance.new("TextLabel", LoginFrame)
+LoginTitle.Size = UDim2.new(1, 0, 0, 50); LoginTitle.Text = "PEGASUS LOGIN"; LoginTitle.TextColor3 = Color3.new(1,1,1)
+LoginTitle.Font = Enum.Font.GothamBold; LoginTitle.BackgroundTransparency = 1
 
-local Title = Instance.new("TextLabel", Header)
-Title.Size = UDim2.new(1, -60, 1, 0); Title.Position = UDim2.new(0, 20, 0, 0); Title.Text = "PEGASUS ULTIMATE"; Title.TextColor3 = Color3.new(1,1,1)
-Title.Font = Enum.Font.GothamBold; Title.TextSize = 18; Title.TextXAlignment = Enum.TextXAlignment.Left
+local KeyBox = Instance.new("TextBox", LoginFrame)
+KeyBox.Size = UDim2.new(0, 260, 0, 45); KeyBox.Position = UDim2.new(0.5, -130, 0.4, 0)
+KeyBox.PlaceholderText = "Insira sua Key..."; KeyBox.Text = ""
+KeyBox.BackgroundColor3 = Color3.fromRGB(25, 25, 30); KeyBox.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", KeyBox)
 
--- Botão Minimizar
-local MinBtn = Instance.new("TextButton", Header)
-MinBtn.Text = "—"; MinBtn.Size = UDim2.new(0, 40, 0, 40); MinBtn.Position = UDim2.new(1, -50, 0.5, -20)
-MinBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 35); MinBtn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", MinBtn)
+local LogBtn = Instance.new("TextButton", LoginFrame)
+LogBtn.Size = UDim2.new(0, 260, 0, 45); LogBtn.Position = UDim2.new(0.5, -130, 0.7, 0)
+LogBtn.Text = "ENTRAR"; LogBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255); LogBtn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", LogBtn)
 
--- Scrolling List
-local Container = Instance.new("ScrollingFrame", Main)
-Container.Size = UDim2.new(1, -20, 1, -80); Container.Position = UDim2.new(0, 10, 0, 70)
-Container.BackgroundTransparency = 1; Container.CanvasSize = UDim2.new(0, 0, 2.5, 0); Container.ScrollBarThickness = 0
-local Layout = Instance.new("UIListLayout", Container); Layout.Padding = UDim.new(0, 10)
+-- 2. PAINEL PRINCIPAL (Abas Laterais)
+local Main = Instance.new("Frame", Screen); Main.Visible = false
+Main.Size = UDim2.new(0, 450, 0, 300); Main.Position = UDim2.new(0.5, -225, 0.3, 0)
+Main.BackgroundColor3 = Color3.fromRGB(10, 10, 15); Instance.new("UICorner", Main)
+local MStroke = Instance.new("UIStroke", Main); MStroke.Color = Pegasus.ESPColor; MStroke.Thickness = 2
 
--- [ FUNÇÕES DE CRIAÇÃO ]
-local function CreateToggle(txt, prop, callback)
-    local b = Instance.new("TextButton", Container)
-    b.Size = UDim2.new(1, 0, 0, 45); b.Text = "  " .. txt .. " [OFF]"; b.BackgroundColor3 = Color3.fromRGB(25, 25, 30); b.TextColor3 = Color3.new(0.8, 0.8, 0.8)
-    b.Font = Enum.Font.GothamMedium; b.TextSize = 14; b.TextXAlignment = Enum.TextXAlignment.Left
+-- Sidebar (Navegação)
+local Sidebar = Instance.new("Frame", Main)
+Sidebar.Size = UDim2.new(0, 120, 1, 0); Sidebar.BackgroundColor3 = Color3.fromRGB(15, 15, 22); Instance.new("UICorner", Sidebar)
+
+local NavList = Instance.new("UIListLayout", Sidebar); NavList.Padding = UDim.new(0, 5)
+
+-- Content Area (Onde as abas aparecem)
+local Content = Instance.new("Frame", Main)
+Content.Size = UDim2.new(1, -130, 1, -20); Content.Position = UDim2.new(0, 125, 0, 10); Content.BackgroundTransparency = 1
+
+local function CreateTabFrame(name)
+    local f = Instance.new("ScrollingFrame", Content)
+    f.Name = name .. "Tab"; f.Size = UDim2.new(1, 0, 1, 0); f.Visible = false
+    f.BackgroundTransparency = 1; f.ScrollBarThickness = 0; f.CanvasSize = UDim2.new(0,0,2,0)
+    Instance.new("UIListLayout", f).Padding = UDim.new(0, 10)
+    return f
+end
+
+local Tabs = {
+    Home = CreateTabFrame("Home"),
+    Player = CreateTabFrame("Player"),
+    World = CreateTabFrame("World"),
+    Teleport = CreateTabFrame("Teleport")
+}
+
+-- [ FUNÇÃO PARA MUDAR ABAS ]
+local function ShowTab(tabName)
+    for _, t in pairs(Tabs) do t.Visible = false end
+    Tabs[tabName].Visible = true
+end
+
+local function CreateNavBtn(txt, tabTarget)
+    local b = Instance.new("TextButton", Sidebar)
+    b.Size = UDim2.new(1, -10, 0, 40); b.Text = txt; b.BackgroundColor3 = Color3.fromRGB(25, 25, 35); b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.GothamSemibold; Instance.new("UICorner", b)
+    b.MouseButton1Click:Connect(function() ShowTab(tabTarget) end)
+end
+
+CreateNavBtn("Início", "Home")
+CreateNavBtn("Jogador", "Player")
+CreateNavBtn("Mundo", "World")
+CreateNavBtn("Teleporte", "Teleport")
+
+-- [ CONTEÚDO DAS ABAS ]
+-- Aba Home
+local Welcome = Instance.new("TextLabel", Tabs.Home)
+Welcome.Size = UDim2.new(1,0,0,80); Welcome.Text = "Aguardando..."; Welcome.TextColor3 = Color3.new(1,1,1); Welcome.BackgroundTransparency = 1; Welcome.TextWrapped = true
+
+-- Aba Player (Speed/Jump)
+local function CreateToggle(parent, txt, prop, color)
+    local b = Instance.new("TextButton", parent)
+    b.Size = UDim2.new(1, 0, 0, 45); b.Text = txt .. " [OFF]"; b.BackgroundColor3 = Color3.fromRGB(30,30,35); b.TextColor3 = Color3.new(1,1,1)
     Instance.new("UICorner", b)
-    
     b.MouseButton1Click:Connect(function()
         Pegasus.Toggles[prop] = not Pegasus.Toggles[prop]
-        b.Text = "  " .. txt .. (Pegasus.Toggles[prop] and " [ON]" or " [OFF]")
-        b.BackgroundColor3 = Pegasus.Toggles[prop] and Color3.fromRGB(0, 100, 200) or Color3.fromRGB(25, 25, 30)
-        b.TextColor3 = Pegasus.Toggles[prop] and Color3.new(1,1,1) or Color3.new(0.8,0.8,0.8)
-        if callback then callback(Pegasus.Toggles[prop]) end
+        b.Text = txt .. (Pegasus.Toggles[prop] and " [ON]" or " [OFF]")
+        b.BackgroundColor3 = Pegasus.Toggles[prop] and color or Color3.fromRGB(30,30,35)
     end)
 end
 
--- [ SELETOR DE CORES ]
-local ColorLabel = Instance.new("TextLabel", Container)
-ColorLabel.Size = UDim2.new(1, 0, 0, 20); ColorLabel.Text = "COR DO WALLHACK"; ColorLabel.TextColor3 = Color3.new(0.6,0.6,0.6); ColorLabel.BackgroundTransparency = 1; ColorLabel.Font = Enum.Font.GothamBold; ColorLabel.TextSize = 12
+CreateToggle(Tabs.Player, "Velocidade", "Speed", Color3.fromRGB(0, 150, 255))
+CreateToggle(Tabs.Player, "Super Pulo", "Jump", Color3.fromRGB(0, 200, 100))
 
-local ColorRow = Instance.new("Frame", Container)
-ColorRow.Size = UDim2.new(1, 0, 0, 40); ColorRow.BackgroundTransparency = 1
-local CLayout = Instance.new("UIListLayout", ColorRow); CLayout.FillDirection = Enum.FillDirection.Horizontal; CLayout.Padding = UDim.new(0, 8); CLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+-- Aba World (God/ESP/Ghost)
+CreateToggle(Tabs.World, "Imortalidade", "God", Color3.fromRGB(200, 0, 0))
+CreateToggle(Tabs.World, "Modo Fantasma", "Ghost", Color3.fromRGB(150, 0, 200))
+CreateToggle(Tabs.World, "Wallhack (ESP)", "ESP", Color3.fromRGB(255, 255, 0))
+CreateToggle(Tabs.World, "Atravessar (Noclip)", "Noclip", Color3.fromRGB(100, 100, 100))
 
-local function AddColor(color)
-    local cb = Instance.new("TextButton", ColorRow)
-    cb.Size = UDim2.new(0, 35, 0, 35); cb.Text = ""; cb.BackgroundColor3 = color; Instance.new("UICorner", cb)
-    cb.MouseButton1Click:Connect(function() Pegasus.ESPColor = color; Stroke.Color = color end)
-end
-AddColor(Color3.new(1,0,0)); AddColor(Color3.new(0,1,0)); AddColor(Color3.new(0,0,1)); AddColor(Color3.new(1,1,0)); AddColor(Color3.new(0,1,1))
-
--- [ ATIVADORES ]
-CreateToggle("Modo Imortal (God)", "God")
-CreateToggle("Modo Fantasma (Barry Ignora)", "Ghost")
-CreateToggle("Wall Hack (ESP)", "ESP")
-CreateToggle("Atravessar Tudo (Noclip)", "Noclip")
-CreateToggle("Super Velocidade", "Speed")
-CreateToggle("Super Pulo", "Jump")
-CreateToggle("Anti-Queda (Void)", "AntiFall")
-
--- [ TELEPORTE ]
-local TPLabel = Instance.new("TextLabel", Container)
-TPLabel.Size = UDim2.new(1, 0, 0, 20); TPLabel.Text = "TELEPORTAR PARA JOGADOR"; TPLabel.TextColor3 = Color3.new(0.6,0.6,0.6); TPLabel.BackgroundTransparency = 1; TPLabel.Font = Enum.Font.GothamBold; TPLabel.TextSize = 12
-
-local TPList = Instance.new("Frame", Container)
-TPList.Size = UDim2.new(1, 0, 0, 150); TPList.BackgroundTransparency = 1
-local TPScroll = Instance.new("ScrollingFrame", TPList)
-TPScroll.Size = UDim2.new(1,0,1,0); TPScroll.BackgroundTransparency = 0.9; TPScroll.CanvasSize = UDim2.new(0,0,5,0)
-Instance.new("UIListLayout", TPScroll)
-
-local function UpdateTP()
+-- Aba Teleport (LISTA CORRIGIDA)
+local TPScroll = Tabs.Teleport
+local function RefreshTP()
     for _, v in pairs(TPScroll:GetChildren()) do if v:IsA("TextButton") then v:Destroy() end end
     for _, p in pairs(Players:GetPlayers()) do
         if p ~= LP then
             local b = Instance.new("TextButton", TPScroll)
-            b.Size = UDim2.new(1, 0, 0, 30); b.Text = p.DisplayName; b.BackgroundColor3 = Color3.fromRGB(40,40,45); b.TextColor3 = Color3.new(1,1,1)
+            b.Size = UDim2.new(1, 0, 0, 35); b.Text = "Ir para: " .. p.DisplayName; b.BackgroundColor3 = Color3.fromRGB(35,35,40); b.TextColor3 = Color3.new(1,1,1)
+            Instance.new("UICorner", b)
             b.MouseButton1Click:Connect(function()
                 if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
                     LP.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame
@@ -110,64 +134,75 @@ local function UpdateTP()
         end
     end
 end
-task.spawn(function() while wait(5) do UpdateTP() end end)
+task.spawn(function() while wait(5) do if Tabs.Teleport.Visible then RefreshTP() end end end)
 
--- [ LÓGICA DE DESATIVAÇÃO IMEDIATA ]
+-- [ BOTÃO MINIMIZAR (LOGO SPOTIFY) ]
+local OpenBtn = Instance.new("ImageButton", Screen)
+OpenBtn.Visible = false; OpenBtn.Size = UDim2.new(0, 60, 0, 60); OpenBtn.Position = UDim2.new(0, 20, 0.5, 0)
+OpenBtn.Image = SpotifyImg
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1,0)
+Instance.new("UIStroke", OpenBtn).Color = Color3.fromRGB(0, 255, 255)
+
+local MinBtn = Instance.new("TextButton", Main)
+MinBtn.Text = "X"; MinBtn.Size = UDim2.new(0, 30, 0, 30); MinBtn.Position = UDim2.new(1, -35, 0, 5)
+MinBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0); MinBtn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", MinBtn)
+
+MinBtn.MouseButton1Click:Connect(function() Main.Visible = false; OpenBtn.Visible = true end)
+OpenBtn.MouseButton1Click:Connect(function() Main.Visible = true; OpenBtn.Visible = false end)
+
+-- [ LÓGICA DE LOGIN ]
+LogBtn.MouseButton1Click:Connect(function()
+    local key = KeyBox.Text:gsub("%s+", "")
+    local url = "https://og-dudu013-default-rtdb.firebaseio.com/Keys/" .. key .. ".json"
+    
+    local success, res = pcall(function() return game:HttpGet(url) end)
+    if success and res ~= "null" then
+        local data = HttpService:JSONDecode(res)
+        Pegasus.Authenticated = true
+        Welcome.Text = "👤 Usuário: " .. data.Usuario .. "\n📅 Validade: " .. data.Validade
+        LoginFrame.Visible = false
+        Main.Visible = true
+        ShowTab("Home")
+    else
+        LogBtn.Text = "KEY INVÁLIDA"; wait(2); LogBtn.Text = "ENTRAR"
+    end
+end)
+
+-- [ LOOPS DE FUNÇÕES ]
 RS.Heartbeat:Connect(function()
+    if not Pegasus.Authenticated then return end
     local Char = LP.Character
-    local Hum = Char and Char:FindFirstChild("Humanoid")
-    if Hum then
-        -- Velocidade
+    if Char and Char:FindFirstChild("Humanoid") then
+        local Hum = Char.Humanoid
         if Pegasus.Toggles.Speed then Hum.WalkSpeed = Pegasus.Speed else Hum.WalkSpeed = 16 end
-        -- Pulo
         if Pegasus.Toggles.Jump then Hum.JumpPower = Pegasus.Jump; Hum.UseJumpPower = true else Hum.UseJumpPower = false end
-        -- Noclip
         if Pegasus.Toggles.Noclip then
             for _, v in pairs(Char:GetChildren()) do if v:IsA("BasePart") then v.CanCollide = false end end
         end
     end
 end)
 
--- Botão de Minimizar (Com sua Logo)
-local OpenBtn = Instance.new("ImageButton", Screen)
-OpenBtn.Visible = false; OpenBtn.Size = UDim2.new(0, 60, 0, 60); OpenBtn.Position = UDim2.new(0, 20, 0.5, 0)
-OpenBtn.Image = "https://i.scdn.co/image/ab67616d0000b273303df19932fe1053e3a27534"
-Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1,0)
-Instance.new("UIStroke", OpenBtn).Color = Color3.fromRGB(0, 255, 255)
-
-MinBtn.MouseButton1Click:Connect(function() Main.Visible = false; OpenBtn.Visible = true end)
-OpenBtn.MouseButton1Click:Connect(function() Main.Visible = true; OpenBtn.Visible = false end)
-
--- ESP & Antidano
+-- Loop Wallhack & God
 task.spawn(function()
     while task.wait(0.5) do
-        if Pegasus.Toggles.ESP then
-            for _, p in pairs(Players:GetPlayers()) do
-                if p ~= LP and p.Character then
-                    local h = p.Character:FindFirstChild("Highlight") or Instance.new("Highlight", p.Character)
-                    h.FillColor = Pegasus.ESPColor
+        if Pegasus.Authenticated then
+            if Pegasus.Toggles.ESP then
+                for _, p in pairs(Players:GetPlayers()) do
+                    if p ~= LP and p.Character then
+                        local h = p.Character:FindFirstChild("Highlight") or Instance.new("Highlight", p.Character)
+                        h.FillColor = Pegasus.ESPColor
+                    end
                 end
             end
-        else
-            for _, p in pairs(Players:GetPlayers()) do
-                if p.Character and p.Character:FindFirstChild("Highlight") then p.Character.Highlight:Destroy() end
-            end
-        end
-        
-        -- Modo Fantasma e God
-        for _, v in pairs(workspace:GetDescendants()) do
-            if v:IsA("BasePart") then
-                local n = v.Name:lower()
-                if Pegasus.Toggles.God and (n:find("laser") or n:find("mine") or n:find("lava") or n:find("spike")) then
-                    v.CanTouch = false
-                elseif not Pegasus.Toggles.God and (n:find("laser") or n:find("mine") or n:find("lava") or n:find("spike")) then
-                    v.CanTouch = true
-                end
-                
-                if Pegasus.Toggles.Ghost and v.Parent.Name:lower():find("barry") then
-                    v.CanTouch = false; v.CanCollide = false
-                elseif not Pegasus.Toggles.Ghost and v.Parent.Name:lower():find("barry") then
-                    v.CanTouch = true; v.CanCollide = true
+            
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("BasePart") then
+                    local n = v.Name:lower()
+                    if Pegasus.Toggles.God and (n:find("laser") or n:find("mine") or n:find("lava")) then v.CanTouch = false
+                    elseif not Pegasus.Toggles.God and (n:find("laser") or n:find("mine") or n:find("lava")) then v.CanTouch = true end
+                    
+                    if Pegasus.Toggles.Ghost and v.Parent.Name:lower():find("barry") then v.CanTouch = false; v.CanCollide = false
+                    elseif not Pegasus.Toggles.Ghost and v.Parent.Name:lower():find("barry") then v.CanTouch = true; v.CanCollide = true end
                 end
             end
         end
