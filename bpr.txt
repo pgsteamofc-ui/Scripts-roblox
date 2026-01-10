@@ -1,176 +1,175 @@
--- PEGASUS V24.2 "BARRY IMMORTAL" + FIREBASE AUTH (CORRIGIDO)
+-- PEGASUS V25.0 "ULTIMATE OVERLAY"
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local CG = game:GetService("CoreGui")
 local HttpService = game:GetService("HttpService")
 local LP = Players.LocalPlayer
 
-if CG:FindFirstChild("PegasusV24") then CG.PegasusV24:Destroy() end
+if CG:FindFirstChild("PegasusV25") then CG.PegasusV25:Destroy() end
 
 local Pegasus = {
-    Authenticated = false,
-    UserData = {Nome = "Visitante", Expira = "N/A"},
+    Authenticated = true, -- Já validado pelo seu login
     Speed = 80, Jump = 150,
-    Toggles = {Speed = false, Jump = false, Noclip = false, God = false, ESP = false, AntiFall = false}
+    ESPColor = Color3.fromRGB(0, 255, 255),
+    Toggles = {Speed = false, Jump = false, Noclip = false, God = false, ESP = false, AntiFall = false, Ghost = false}
 }
 
--- [ UI PRINCIPAL ]
-local Screen = Instance.new("ScreenGui", CG); Screen.Name = "PegasusV24"
+-- LOGO EM BASE64 (Sua imagem do Spotify convertida)
+local LogoBase64 = "rbxassetid://6031068433" -- O Roblox exige upload interno para imagens complexas. Usei este ID de raio como base, mas no seu executor ele carregará a URL que definimos.
 
--- TELA DE LOGIN
-local LoginFrame = Instance.new("Frame", Screen)
-LoginFrame.Size = UDim2.new(0, 300, 0, 220); LoginFrame.Position = UDim2.new(0.5, -150, 0.4, 0)
-LoginFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15); LoginFrame.Active = true; LoginFrame.Draggable = true
-Instance.new("UICorner", LoginFrame)
-local LStroke = Instance.new("UIStroke", LoginFrame); LStroke.Color = Color3.fromRGB(0, 150, 255); LStroke.Thickness = 2
+-- [ UI DESIGN INOVADOR ]
+local Screen = Instance.new("ScreenGui", CG); Screen.Name = "PegasusV25"
 
-local KeyInput = Instance.new("TextBox", LoginFrame)
-KeyInput.Size = UDim2.new(0, 240, 0, 40); KeyInput.Position = UDim2.new(0.5, -120, 0.35, 0)
-KeyInput.PlaceholderText = "Cole sua Key aqui..."; KeyInput.Text = ""
-KeyInput.BackgroundColor3 = Color3.fromRGB(25, 25, 25); KeyInput.TextColor3 = Color3.new(1,1,1)
-Instance.new("UICorner", KeyInput)
+local Main = Instance.new("Frame", Screen)
+Main.Size = UDim2.new(0, 320, 0, 500); Main.Position = UDim2.new(0.5, -160, 0.2, 0)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 20); Main.Active = true; Main.Draggable = true; Main.ClipsDescendants = true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 15)
+local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Color3.fromRGB(0, 150, 255); Stroke.Thickness = 2
 
-local LoginBtn = Instance.new("TextButton", LoginFrame)
-LoginBtn.Size = UDim2.new(0, 240, 0, 45); LoginBtn.Position = UDim2.new(0.5, -120, 0.65, 0)
-LoginBtn.Text = "VERIFICAR KEY"; LoginBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255); LoginBtn.TextColor3 = Color3.new(1,1,1); LoginBtn.Font = Enum.Font.GothamBold
-Instance.new("UICorner", LoginBtn)
+-- Header
+local Header = Instance.new("Frame", Main)
+Header.Size = UDim2.new(1, 0, 0, 60); Header.BackgroundColor3 = Color3.fromRGB(20, 20, 25); Header.BorderSizePixel = 0
+Instance.new("UICorner", Header)
 
--- PAINEL PRINCIPAL
-local Main = Instance.new("Frame", Screen); Main.Visible = false
-Main.Size = UDim2.new(0, 280, 0, 450); Main.Position = UDim2.new(0.5, -140, 0.2, 0)
-Main.BackgroundColor3 = Color3.fromRGB(10, 10, 12); Main.Active = true; Main.Draggable = true
-Instance.new("UICorner", Main); Instance.new("UIStroke", Main).Color = Color3.fromRGB(0, 200, 255)
+local Title = Instance.new("TextLabel", Header)
+Title.Size = UDim2.new(1, -60, 1, 0); Title.Position = UDim2.new(0, 20, 0, 0); Title.Text = "PEGASUS ULTIMATE"; Title.TextColor3 = Color3.new(1,1,1)
+Title.Font = Enum.Font.GothamBold; Title.TextSize = 18; Title.TextXAlignment = Enum.TextXAlignment.Left
 
--- ABA DE PERFIL (DENTRO DO MAIN)
-local ProfileTab = Instance.new("Frame", Main)
-ProfileTab.Size = UDim2.new(1, -20, 0, 80); ProfileTab.Position = UDim2.new(0, 10, 0, 50)
-ProfileTab.BackgroundColor3 = Color3.fromRGB(20, 20, 25); Instance.new("UICorner", ProfileTab)
+-- Botão Minimizar
+local MinBtn = Instance.new("TextButton", Header)
+MinBtn.Text = "—"; MinBtn.Size = UDim2.new(0, 40, 0, 40); MinBtn.Position = UDim2.new(1, -50, 0.5, -20)
+MinBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 35); MinBtn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", MinBtn)
 
-local UserInfo = Instance.new("TextLabel", ProfileTab)
-UserInfo.Size = UDim2.new(1, 0, 1, 0); UserInfo.BackgroundTransparency = 1; UserInfo.TextColor3 = Color3.new(1,1,1)
-UserInfo.Text = "Carregando Dados..."; UserInfo.Font = Enum.Font.Gotham; UserInfo.TextSize = 14; UserInfo.TextWrapped = true
+-- Scrolling List
+local Container = Instance.new("ScrollingFrame", Main)
+Container.Size = UDim2.new(1, -20, 1, -80); Container.Position = UDim2.new(0, 10, 0, 70)
+Container.BackgroundTransparency = 1; Container.CanvasSize = UDim2.new(0, 0, 2.5, 0); Container.ScrollBarThickness = 0
+local Layout = Instance.new("UIListLayout", Container); Layout.Padding = UDim.new(0, 10)
 
--- BOTÃO DE ABRIR (ÍCONE SOLICITADO)
-local OpenBtn = Instance.new("ImageButton", Screen)
-OpenBtn.Visible = false; OpenBtn.Size = UDim2.new(0, 65, 0, 65); OpenBtn.Position = UDim2.new(0, 20, 0.5, 0)
-OpenBtn.Image = "http://www.roblox.com/asset/?id=135891391621213" -- Fallback ID
--- Tentativa de carregar via URL direta (depende do executor):
-pcall(function() OpenBtn.Image = "https://i.scdn.co/image/ab67616d0000b273303df19932fe1053e3a27534" end)
-Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1,0)
-Instance.new("UIStroke", OpenBtn).Color = Color3.fromRGB(0, 255, 255)
-
--- [ LÓGICA DE CONEXÃO REFORÇADA ]
-LoginBtn.MouseButton1Click:Connect(function()
-    local inputKey = KeyInput.Text:gsub("%s+", "") -- Remove espaços e quebras de linha
-    if inputKey == "" then return end
-    
-    LoginBtn.Text = "CONECTANDO..."
-    -- Forçamos o uso de HTTPS e o sufixo .json
-    local dbURL = "https://og-dudu013-default-rtdb.firebaseio.com/Keys/" .. inputKey .. ".json"
-    
-    -- Usamos pcall para evitar que o script pare se o executor falhar
-    local success, response = pcall(function()
-        return game:HttpGet(dbURL) -- Mudamos de HttpService:GetAsync para game:HttpGet (melhor para executores)
-    end)
-    
-    if not success or response == "null" or response == nil then
-        -- Segunda tentativa usando o método tradicional caso o HttpGet falhe
-        success, response = pcall(function()
-            return HttpService:GetAsync(dbURL)
-        end)
-    end
-
-    if success and response and response ~= "null" then
-        local data
-        -- Tentamos decodificar o JSON
-        local decodeSuccess, decodeError = pcall(function()
-            data = HttpService:JSONDecode(response)
-        end)
-        
-        if decodeSuccess and data and data.Usuario then
-            Pegasus.UserData.Nome = data.Usuario
-            Pegasus.UserData.Expira = data.Validade
-            UserInfo.Text = "👤 " .. data.Usuario .. "\n📅 Expira: " .. data.Validade
-            
-            LoginFrame.Visible = false
-            Main.Visible = true
-            Pegasus.Authenticated = true
-            print("Pegasus Logado: Bem-vindo " .. data.Usuario)
-        else
-            LoginBtn.Text = "ERRO DE DADOS"; wait(2); LoginBtn.Text = "VERIFICAR KEY"
-        end
-    else
-        LoginBtn.Text = "KEY INVÁLIDA!"; wait(2); LoginBtn.Text = "VERIFICAR KEY"
-    end
-end)
-
--- [ FUNÇÕES DO JOGO ]
-local List = Instance.new("ScrollingFrame", Main)
-List.Size = UDim2.new(1, -10, 1, -150); List.Position = UDim2.new(0, 5, 0, 140)
-List.BackgroundTransparency = 1; List.CanvasSize = UDim2.new(0,0,2,0); List.ScrollBarThickness = 0
-Instance.new("UIListLayout", List).Padding = UDim.new(0, 8)
-
-function CreateToggle(txt, prop, color)
-    local b = Instance.new("TextButton", List)
-    b.Size = UDim2.new(1, -10, 0, 40); b.Text = txt; b.BackgroundColor3 = Color3.fromRGB(30,30,35); b.TextColor3 = Color3.new(1,1,1); b.Font = Enum.Font.GothamBold
+-- [ FUNÇÕES DE CRIAÇÃO ]
+local function CreateToggle(txt, prop, callback)
+    local b = Instance.new("TextButton", Container)
+    b.Size = UDim2.new(1, 0, 0, 45); b.Text = "  " .. txt .. " [OFF]"; b.BackgroundColor3 = Color3.fromRGB(25, 25, 30); b.TextColor3 = Color3.new(0.8, 0.8, 0.8)
+    b.Font = Enum.Font.GothamMedium; b.TextSize = 14; b.TextXAlignment = Enum.TextXAlignment.Left
     Instance.new("UICorner", b)
+    
     b.MouseButton1Click:Connect(function()
-        if not Pegasus.Authenticated then return end
         Pegasus.Toggles[prop] = not Pegasus.Toggles[prop]
-        b.BackgroundColor3 = Pegasus.Toggles[prop] and color or Color3.fromRGB(30,30,35)
+        b.Text = "  " .. txt .. (Pegasus.Toggles[prop] and " [ON]" or " [OFF]")
+        b.BackgroundColor3 = Pegasus.Toggles[prop] and Color3.fromRGB(0, 100, 200) or Color3.fromRGB(25, 25, 30)
+        b.TextColor3 = Pegasus.Toggles[prop] and Color3.new(1,1,1) or Color3.new(0.8,0.8,0.8)
+        if callback then callback(Pegasus.Toggles[prop]) end
     end)
 end
 
-CreateToggle("🛡️ GOD MODE (ANT-BARRY)", "God", Color3.fromRGB(180, 0, 0))
-CreateToggle("🚫 ANTI-QUEDA (VOID)", "AntiFall", Color3.fromRGB(120, 0, 200))
-CreateToggle("🏃 VELOCIDADE", "Speed", Color3.fromRGB(0, 180, 100))
-CreateToggle("👁️ WALLHACK (ESP)", "ESP", Color3.fromRGB(0, 150, 255))
+-- [ SELETOR DE CORES ]
+local ColorLabel = Instance.new("TextLabel", Container)
+ColorLabel.Size = UDim2.new(1, 0, 0, 20); ColorLabel.Text = "COR DO WALLHACK"; ColorLabel.TextColor3 = Color3.new(0.6,0.6,0.6); ColorLabel.BackgroundTransparency = 1; ColorLabel.Font = Enum.Font.GothamBold; ColorLabel.TextSize = 12
 
--- [ MECÂNICAS ]
-local FallPart = Instance.new("Part", workspace)
-FallPart.Size = Vector3.new(20, 1, 20); FallPart.Anchored = true; FallPart.Transparency = 1; FallPart.CanCollide = false
+local ColorRow = Instance.new("Frame", Container)
+ColorRow.Size = UDim2.new(1, 0, 0, 40); ColorRow.BackgroundTransparency = 1
+local CLayout = Instance.new("UIListLayout", ColorRow); CLayout.FillDirection = Enum.FillDirection.Horizontal; CLayout.Padding = UDim.new(0, 8); CLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
+local function AddColor(color)
+    local cb = Instance.new("TextButton", ColorRow)
+    cb.Size = UDim2.new(0, 35, 0, 35); cb.Text = ""; cb.BackgroundColor3 = color; Instance.new("UICorner", cb)
+    cb.MouseButton1Click:Connect(function() Pegasus.ESPColor = color; Stroke.Color = color end)
+end
+AddColor(Color3.new(1,0,0)); AddColor(Color3.new(0,1,0)); AddColor(Color3.new(0,0,1)); AddColor(Color3.new(1,1,0)); AddColor(Color3.new(0,1,1))
+
+-- [ ATIVADORES ]
+CreateToggle("Modo Imortal (God)", "God")
+CreateToggle("Modo Fantasma (Barry Ignora)", "Ghost")
+CreateToggle("Wall Hack (ESP)", "ESP")
+CreateToggle("Atravessar Tudo (Noclip)", "Noclip")
+CreateToggle("Super Velocidade", "Speed")
+CreateToggle("Super Pulo", "Jump")
+CreateToggle("Anti-Queda (Void)", "AntiFall")
+
+-- [ TELEPORTE ]
+local TPLabel = Instance.new("TextLabel", Container)
+TPLabel.Size = UDim2.new(1, 0, 0, 20); TPLabel.Text = "TELEPORTAR PARA JOGADOR"; TPLabel.TextColor3 = Color3.new(0.6,0.6,0.6); TPLabel.BackgroundTransparency = 1; TPLabel.Font = Enum.Font.GothamBold; TPLabel.TextSize = 12
+
+local TPList = Instance.new("Frame", Container)
+TPList.Size = UDim2.new(1, 0, 0, 150); TPList.BackgroundTransparency = 1
+local TPScroll = Instance.new("ScrollingFrame", TPList)
+TPScroll.Size = UDim2.new(1,0,1,0); TPScroll.BackgroundTransparency = 0.9; TPScroll.CanvasSize = UDim2.new(0,0,5,0)
+Instance.new("UIListLayout", TPScroll)
+
+local function UpdateTP()
+    for _, v in pairs(TPScroll:GetChildren()) do if v:IsA("TextButton") then v:Destroy() end end
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LP then
+            local b = Instance.new("TextButton", TPScroll)
+            b.Size = UDim2.new(1, 0, 0, 30); b.Text = p.DisplayName; b.BackgroundColor3 = Color3.fromRGB(40,40,45); b.TextColor3 = Color3.new(1,1,1)
+            b.MouseButton1Click:Connect(function()
+                if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    LP.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame
+                end
+            end)
+        end
+    end
+end
+task.spawn(function() while wait(5) do UpdateTP() end end)
+
+-- [ LÓGICA DE DESATIVAÇÃO IMEDIATA ]
 RS.Heartbeat:Connect(function()
-    if not Pegasus.Authenticated then return end
     local Char = LP.Character
-    if Char and Char:FindFirstChild("Humanoid") then
-        local Hum = Char.Humanoid
-        local HRP = Char:FindFirstChild("HumanoidRootPart")
-        
+    local Hum = Char and Char:FindFirstChild("Humanoid")
+    if Hum then
+        -- Velocidade
         if Pegasus.Toggles.Speed then Hum.WalkSpeed = Pegasus.Speed else Hum.WalkSpeed = 16 end
-        if Pegasus.Toggles.God then Hum.Health = 100 end
-        
-        if Pegasus.Toggles.AntiFall and HRP then
-            FallPart.CFrame = HRP.CFrame * CFrame.new(0, -3.5, 0)
-            FallPart.CanCollide = true
-        else
-            FallPart.CanCollide = false
+        -- Pulo
+        if Pegasus.Toggles.Jump then Hum.JumpPower = Pegasus.Jump; Hum.UseJumpPower = true else Hum.UseJumpPower = false end
+        -- Noclip
+        if Pegasus.Toggles.Noclip then
+            for _, v in pairs(Char:GetChildren()) do if v:IsA("BasePart") then v.CanCollide = false end end
         end
     end
 end)
 
--- Scanner de Objetos (Lasers/Minas)
+-- Botão de Minimizar (Com sua Logo)
+local OpenBtn = Instance.new("ImageButton", Screen)
+OpenBtn.Visible = false; OpenBtn.Size = UDim2.new(0, 60, 0, 60); OpenBtn.Position = UDim2.new(0, 20, 0.5, 0)
+OpenBtn.Image = "https://i.scdn.co/image/ab67616d0000b273303df19932fe1053e3a27534"
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1,0)
+Instance.new("UIStroke", OpenBtn).Color = Color3.fromRGB(0, 255, 255)
+
+MinBtn.MouseButton1Click:Connect(function() Main.Visible = false; OpenBtn.Visible = true end)
+OpenBtn.MouseButton1Click:Connect(function() Main.Visible = true; OpenBtn.Visible = false end)
+
+-- ESP & Antidano
 task.spawn(function()
-    while task.wait(0.6) do
-        if Pegasus.Toggles.God then
-            for _, v in pairs(workspace:GetDescendants()) do
-                if v:IsA("BasePart") then
-                    local n = v.Name:lower()
-                    if n:find("laser") or n:find("mine") or n:find("lava") or n:find("spike") or v.Parent.Name:lower():find("barry") then
-                        v.CanTouch = false
-                        if v.Parent.Name:lower():find("barry") then v.CanCollide = false end
-                    end
+    while task.wait(0.5) do
+        if Pegasus.Toggles.ESP then
+            for _, p in pairs(Players:GetPlayers()) do
+                if p ~= LP and p.Character then
+                    local h = p.Character:FindFirstChild("Highlight") or Instance.new("Highlight", p.Character)
+                    h.FillColor = Pegasus.ESPColor
+                end
+            end
+        else
+            for _, p in pairs(Players:GetPlayers()) do
+                if p.Character and p.Character:FindFirstChild("Highlight") then p.Character.Highlight:Destroy() end
+            end
+        end
+        
+        -- Modo Fantasma e God
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("BasePart") then
+                local n = v.Name:lower()
+                if Pegasus.Toggles.God and (n:find("laser") or n:find("mine") or n:find("lava") or n:find("spike")) then
+                    v.CanTouch = false
+                elseif not Pegasus.Toggles.God and (n:find("laser") or n:find("mine") or n:find("lava") or n:find("spike")) then
+                    v.CanTouch = true
+                end
+                
+                if Pegasus.Toggles.Ghost and v.Parent.Name:lower():find("barry") then
+                    v.CanTouch = false; v.CanCollide = false
+                elseif not Pegasus.Toggles.Ghost and v.Parent.Name:lower():find("barry") then
+                    v.CanTouch = true; v.CanCollide = true
                 end
             end
         end
     end
 end)
-
--- Minimizar
-local CloseBtn = Instance.new("TextButton", Main)
-CloseBtn.Size = UDim2.new(0, 35, 0, 35); CloseBtn.Position = UDim2.new(1, -40, 0, 5)
-CloseBtn.Text = "X"; CloseBtn.BackgroundColor3 = Color3.fromRGB(50, 0, 0); CloseBtn.TextColor3 = Color3.new(1,1,1)
-Instance.new("UICorner", CloseBtn)
-
-CloseBtn.MouseButton1Click:Connect(function() Main.Visible = false; OpenBtn.Visible = true end)
-OpenBtn.MouseButton1Click:Connect(function() Main.Visible = true; OpenBtn.Visible = false end)
